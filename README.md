@@ -1,228 +1,43 @@
-# 🚀 Enterprise Agentic RAG Platform
+# Enterprise Agentic RAG
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
-  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white"/>
-  <img src="https://img.shields.io/badge/LangGraph-Agentic_AI-blueviolet?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/LangChain-121D33?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/OpenAI-GPT-412991?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/Pinecone-Vector_DB-0066FF?style=for-the-badge"/>
-  <img src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white"/>
-  <img src="https://img.shields.io/badge/AWS-Cloud-orange?style=for-the-badge&logo=amazonaws&logoColor=white"/>
-</p>
+A FastAPI prototype for answering questions over an existing Pinecone index. A two-step LangGraph workflow retrieves relevant text and then asks a language model to answer from that context.
 
-> **Production-Grade Agentic Retrieval-Augmented Generation (RAG) Platform for Enterprise Knowledge Discovery**
+## Request flow
 
-🌐 **Live Demo:** https://enterprise-agentic-rag.vercel.app
+| Stage | Implementation |
+| --- | --- |
+| Connect | [FastAPI](app/main.py) accepts text over `/ws/chat`. The root endpoint returns a basic health response. |
+| Retrieve | [The retrieval module](app/vector_store/pinecone_db.py) calls Hugging Face for all-MiniLM-L6-v2 embeddings and searches Pinecone for up to three matches. The index must use compatible vectors and a `text` metadata field. |
+| Generate | [The graph](app/agent/graph.py) passes the question and context to Groq using llama-3.3-70b-versatile. The prompt asks the model to acknowledge insufficient evidence. |
+| Respond | The server sends the answer as a text message over the same socket. |
 
----
+The graph follows a fixed sequence. It has no autonomous tool selection, multi-agent routing or long-term chat memory.
 
-# 📖 Overview
+## Local development
 
-Enterprise knowledge is often distributed across PDFs, documentation portals, internal wikis, policy documents, and business applications. Conventional keyword search struggles to understand user intent, leading to poor search relevance, duplicated work, and slower decision-making.
-
-The **Enterprise Agentic RAG Platform** addresses these challenges by combining **Agentic AI**, **Retrieval-Augmented Generation (RAG)**, **vector search**, and **Large Language Models (LLMs)** to deliver accurate, context-grounded responses over enterprise knowledge bases.
-
-Built using **FastAPI**, **LangGraph**, **LangChain**, **Pinecone**, **OpenAI**, **Docker**, and **AWS**, the platform demonstrates modern AI system design through modular orchestration, scalable retrieval pipelines, and low-latency response generation.
-
----
-
-# 🎯 Business Objectives
-
-The platform is designed to:
-
-* Improve enterprise knowledge discovery
-* Reduce information retrieval time
-* Generate grounded, context-aware responses
-* Support large document repositories
-* Scale across concurrent enterprise users
-* Minimize hallucinations using retrieval-based generation
-
----
-
-# 🏗 System Architecture
-
-```text
-                 User Query
-                      │
-                      ▼
-            FastAPI API Gateway
-                      │
-                      ▼
-          LangGraph Agent Router
-                      │
-          ┌───────────┴───────────┐
-          ▼                       ▼
-   Intent Analysis         Retrieval Planner
-          │                       │
-          └───────────┬───────────┘
-                      ▼
-          Hybrid Retrieval Engine
-      (Semantic Search + Metadata)
-                      │
-                      ▼
-          Pinecone Vector Database
-                      │
-                      ▼
-            Context Ranking Layer
-                      │
-                      ▼
-         OpenAI Response Generation
-                      │
-                      ▼
-         Streaming Response Delivery
+```bash
+git clone https://github.com/imarpitajaiswal/enterprise-agentic-rag.git
+cd enterprise-agentic-rag
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
----
+Configure the variables read by [app/config.py](app/config.py) in your local environment. Keep credentials out of version control.
 
-# 🤖 Agentic Workflow
+- `GROQ_API_KEY`
+- `PINECONE_API_KEY`
+- `PINECONE_INDEX_NAME`
+- `HF_TOKEN`
 
-Rather than relying on a single retrieval pipeline, the platform orchestrates specialized AI components that collaborate to produce grounded responses.
+Start the development server with `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. A [Dockerfile](Dockerfile) is included for the API.
 
-### Query Lifecycle
+Check `http://127.0.0.1:8000/`, then connect a WebSocket client to `ws://127.0.0.1:8000/ws/chat`. Send a plain-text question whose answer appears in your indexed samples. Repeat with an unrelated question to test the fallback.
 
-1. User submits a natural language query.
-2. Intent is analyzed using LangGraph orchestration.
-3. An appropriate retrieval strategy is selected.
-4. Relevant document chunks are retrieved from Pinecone.
-5. Retrieved context is ranked and injected into the prompt.
-6. The LLM synthesizes a grounded response.
-7. Results are streamed back to the client in real time.
+## Limits and evaluation
 
----
+The health check alone does not test retrieval or generation. Validate the embedding endpoint, model access and populated index separately. The server logs questions, uses synchronous calls in the socket handler and can surface provider errors. Use non-sensitive samples in a controlled environment.
 
-# 🔍 Core Features
+A useful evaluation separates three questions. Did retrieval find the right document? Did the answer follow the retrieved text? Did the application distinguish missing evidence from a failed service call?
 
-## Agentic Query Routing
-
-* Intent-aware workflow orchestration
-* Dynamic retrieval strategy selection
-* Stateful execution using LangGraph
-
-## Retrieval-Augmented Generation
-
-* Semantic document retrieval
-* Context grounding
-* Document chunking
-* Vector similarity search
-* Prompt augmentation
-
-## Hybrid Search Pipeline
-
-* Semantic vector retrieval
-* Metadata filtering
-* Context ranking
-* Relevance optimization
-
-## Real-Time Streaming
-
-* FastAPI WebSockets
-* Token streaming
-* Low-latency inference
-* Responsive conversational experience
-
-## Enterprise Scalability
-
-* Cloud-ready architecture
-* Modular services
-* Containerized deployment
-* Support for large document collections
-
----
-
-# ⚙️ Technology Stack
-
-| Layer                | Technology        |
-| -------------------- | ----------------- |
-| Programming Language | Python            |
-| Backend Framework    | FastAPI           |
-| Agent Orchestration  | LangGraph         |
-| LLM Framework        | LangChain         |
-| LLM Provider         | OpenAI            |
-| Vector Database      | Pinecone          |
-| Embeddings           | OpenAI Embeddings |
-| Communication        | WebSockets        |
-| Containerization     | Docker            |
-| Cloud Platform       | AWS               |
-
----
-
-# ✨ Engineering Highlights
-
-* Agentic AI Architecture
-* Retrieval-Augmented Generation (RAG)
-* LangGraph State Machines
-* Semantic Vector Search
-* Hybrid Retrieval Pipelines
-* Context-Aware Prompting
-* Streaming LLM Responses
-* Async FastAPI Backend
-* Production-Oriented API Design
-* Cloud-Native Deployment
-
----
-
-# 💼 Business Applications
-
-Potential enterprise use cases include:
-
-* Internal Knowledge Assistants
-* Policy & Compliance Search
-* Employee Support Portals
-* Engineering Documentation Search
-* IT Help Desk Automation
-* Customer Support Knowledge Bases
-* Enterprise Search Platforms
-
----
-
-# 📈 Future Roadmap
-
-Planned enhancements include:
-
-* Multi-Agent Collaboration
-* Hybrid Search with Cross-Encoder Re-Ranking
-* Knowledge Graph Integration
-* LangSmith Observability
-* RAG Evaluation with RAGAS
-* Role-Based Access Control (RBAC)
-* Multi-Tenant Architecture
-* Citation-Based Responses
-* Human-in-the-Loop Feedback
-* Model Context Protocol (MCP) Integration
-
----
-
-# 🎓 Skills Demonstrated
-
-This project showcases practical experience with:
-
-* Agentic AI Systems
-* Retrieval-Augmented Generation (RAG)
-* Large Language Models (LLMs)
-* LangGraph
-* LangChain
-* Prompt Engineering
-* Vector Databases
-* FastAPI
-* Async Python
-* Cloud-Native AI Architecture
-* Production AI Engineering
-
----
-
-# 👩‍💻 Author
-
-## Arpita Jaiswal
-
-**AI Engineer | Generative AI | Agentic AI Systems | Enterprise AI Architecture**
-
-Building production-ready AI platforms using Large Language Models, Agentic AI, Retrieval-Augmented Generation (RAG), and cloud-native engineering practices.
-
-### Connect
-
-* 🌐 Portfolio: https://arpita-portfolio-puce.vercel.app
-* 💻 GitHub: https://github.com/imarpitajaiswal
-* 💼 LinkedIn: https://linkedin.com/in/imarpitajaiswal
-* ✍️ Medium: https://medium.com/@imarpitajaiswal
-* 𝕏 X: https://x.com/imarpitajaiswal
+For single-PDF upload and local FAISS indexing, see [Enterprise Document Intelligence](https://github.com/imarpitajaiswal/enterprise-doc-intelligence).
