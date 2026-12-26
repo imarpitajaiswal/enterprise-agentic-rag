@@ -8,7 +8,7 @@ A FastAPI prototype for answering questions over an existing Pinecone index. A t
 | --- | --- |
 | Connect | [FastAPI](app/main.py) accepts text over `/ws/chat`. The root endpoint returns a basic health response. |
 | Retrieve | [The retrieval module](app/vector_store/pinecone_db.py) calls Hugging Face for all-MiniLM-L6-v2 embeddings and searches Pinecone for up to three matches. The index must use compatible vectors and a `text` metadata field. |
-| Generate | [The graph](app/agent/graph.py) passes the question and context to Groq using llama-3.3-70b-versatile. The prompt asks the model to acknowledge insufficient evidence. |
+| Generate | [The graph](app/agent/graph.py) passes the question and context to Groq using openai/gpt-oss-120b by default (override GROQ_MODEL). The prompt asks the model to acknowledge insufficient evidence. |
 | Respond | The server sends the answer as a text message over the same socket. |
 
 The graph follows a fixed sequence. It has no autonomous tool selection, multi-agent routing or long-term chat memory.
@@ -26,6 +26,7 @@ python -m pip install -r requirements.txt
 Configure the variables read by [app/config.py](app/config.py) in your local environment. Keep credentials out of version control.
 
 - `GROQ_API_KEY`
+- `GROQ_MODEL` (optional)
 - `PINECONE_API_KEY`
 - `PINECONE_INDEX_NAME`
 - `HF_TOKEN`
